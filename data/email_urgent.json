@@ -1,0 +1,6 @@
+{
+  "channel": "Email",
+  "sender": "ceo.contact@majorcorp.com",
+  "subject": "SYSTEM DOWN: IMMEDIATE ATTENTION REQUIRED - Account 90210",
+  "body": "This is an official alert. Our primary network access, provided by your service, has been completely offline for 45 minutes. Our entire office is non-operational. This is an **URGENT** technical issue that violates our SLA agreement. Please ensure a Senior Engineer responds to this email within 10 minutes, or we will be forced to escalate legal action. Full system logs are attached (not included in this JSON)."
+}

@@ -1,0 +1,18 @@
+{
+  "channel": "Chat",
+  "chat_id": "CH-4411-HIGH",
+  "transcript": [
+    {
+      "sender": "Customer",
+      "text": "WHERE IS MY REFUND??? I was promised it 3 days ago and my bank account is still short. I need that money back NOW."
+    },
+    {
+      "sender": "Agent",
+      "text": "I see your refund request. Let me check the payment status for you."
+    },
+    {
+      "sender": "Customer",
+      "text": "NO! Don't check, just process it! This is **URGENT** and completely unacceptable service. Get a supervisor here, immediately."
+    }
+  ]
+}

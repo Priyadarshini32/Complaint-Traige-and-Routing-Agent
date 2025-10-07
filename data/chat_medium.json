@@ -1,0 +1,18 @@
+{
+  "channel": "Chat",
+  "chat_id": "CH-1234-LOW",
+  "transcript": [
+    {
+      "sender": "Customer",
+      "text": "Hi, I can't seem to reset my password on my account. The reset link isn't arriving in my email. Any ideas?"
+    },
+    {
+      "sender": "Agent",
+      "text": "Thanks for reaching out! Are you checking the same email address as your account? Could you check your spam folder?"
+    },
+    {
+      "sender": "Customer",
+      "text": "Oh, never mind, it was in spam. False alarm. Thanks!"
+    }
+  ]
+}

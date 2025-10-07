@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Complaint Triage Agent</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary-color: #007bff;
+        --danger-color: #dc3545;
+        --warning-color: #ffc107;
+        --bg-light: #f8f9fa;
+        --text-dark: #343a40;
+      }
+
+      body {
+        font-family: "Roboto", sans-serif;
+        margin: 0;
+        padding: 40px 0;
+        background-color: var(--bg-light);
+        color: var(--text-dark);
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        display: flex;
+        gap: 30px;
+      }
+
+      h1 {
+        color: var(--primary-color);
+        font-weight: 700;
+        font-size: 2rem;
+        margin-bottom: 25px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e9ecef;
+      }
+
+      h3 {
+        color: var(--text-dark);
+        font-weight: 500;
+        font-size: 1.1rem;
+        margin-top: 0;
+        margin-bottom: 8px;
+      }
+
+      .input-panel,
+      .output-panel {
+        flex: 1;
+      }
+
+      /* Input Elements */
+      select,
+      button,
+      input[type="file"] {
+        padding: 10px 15px;
+        border-radius: 6px;
+        font-size: 1rem;
+        transition: all 0.2s ease-in-out;
+      }
+
+      select,
+      input[type="file"] {
+        border: 1px solid #ced4da;
+        background-color: white;
+        margin-right: 15px;
+        min-width: 150px;
+        margin-bottom: 10px;
+        display: block; /* Ensures they take full width */
+      }
+
+      textarea {
+        width: 100%;
+        height: 250px; /* Reduced height to fit file input */
+        padding: 15px;
+        margin-bottom: 15px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        box-sizing: border-box;
+        font-size: 0.9rem;
+        font-family: monospace;
+        background-color: #fcfcfc;
+        resize: vertical;
+      }
+
+      .toggle-switch {
+        margin-bottom: 15px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      button {
+        background-color: var(--primary-color);
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: 500;
+      }
+
+      button:hover {
+        background-color: #0056b3;
+        box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+      }
+
+      /* Output Panel */
+      .output-panel {
+        border-left: 1px solid #e9ecef;
+        padding-left: 30px;
+      }
+
+      #results {
+        padding: 20px;
+        background-color: #e9ecef;
+        border-radius: 8px;
+        min-height: 400px;
+      }
+
+      .result-item {
+        margin-bottom: 10px;
+        display: flex;
+      }
+
+      .label {
+        font-weight: 700;
+        color: var(--primary-color);
+        min-width: 120px;
+      }
+
+      .error {
+        color: var(--danger-color);
+        font-weight: 700;
+        padding: 10px;
+        border: 1px solid var(--danger-color);
+        border-radius: 4px;
+      }
+      /* Priority Colors and Alert Box (Unchanged) */
+      .severity-urgent {
+        color: white;
+        background-color: var(--danger-color);
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-weight: 700;
+      }
+      .severity-high {
+        color: var(--text-dark);
+        background-color: var(--warning-color);
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-weight: 700;
+      }
+      .alert-box {
+        margin-top: 20px;
+        padding: 15px;
+        border-left: 5px solid var(--danger-color);
+        background-color: #f8d7da;
+        color: #721c24;
+        border-radius: 4px;
+      }
+      pre {
+        background-color: #343a40;
+        color: #28a745;
+        padding: 10px;
+        border-radius: 4px;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="input-panel">
+        <h1>📥 Triage Agent Ingestion Portal</h1>
+
+        <form id="ingestionForm" enctype="multipart/form-data">
+          <div>
+            <h3>1. Select Complaint Channel:</h3>
+            <select id="channel_select" onchange="loadSample()">
+              <option value="Web Form">Web Form</option>
+              <option value="Email">Email</option>
+              <option value="Chat">Chat</option>
+            </select>
+          </div>
+
+          <div class="toggle-switch">
+            <input
+              type="radio"
+              id="modePaste"
+              name="input_mode"
+              value="paste"
+              checked
+              onclick="toggleInput('paste')"
+            />
+            <label for="modePaste">Paste JSON</label>
+            <input
+              type="radio"
+              id="modeUpload"
+              name="input_mode"
+              value="upload"
+              onclick="toggleInput('upload')"
+            />
+            <label for="modeUpload">Upload JSON File (.json)</label>
+          </div>
+
+          <div id="paste_area">
+            <h3 style="margin-top: 0">2. Paste JSON Payload:</h3>
+            <textarea
+              id="json_data"
+              name="json_data"
+              placeholder="Paste the structured JSON payload here."
+            ></textarea>
+          </div>
+
+          <div id="upload_area" style="display: none">
+            <h3 style="margin-top: 0">2. Upload JSON File:</h3>
+            <input type="file" id="json_file" name="file" accept=".json" />
+          </div>
+
+          <button type="submit">✨ Ingest & Triage</button>
+        </form>
+
+        <hr style="margin: 24px 0; border: none; border-top: 1px solid #e9ecef;" />
+
+        <div>
+          <h3>Fetch from Gmail (IMAP)</h3>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <button type="button" onclick="fetchGmail()">📧 Fetch Unread Emails</button>
+          </div>
+          <small>
+            Make sure environment variables are set: GMAIL_IMAP_USER and GMAIL_IMAP_PASS. Keep emails UNREAD.
+          </small>
+        </div>
+      </div>
+
+      <div class="output-panel">
+        <h2>✅ Triage Results</h2>
+        <div id="results">
+          Select a channel and click 'Ingest & Triage'. The AI-generated
+          classification and routing suggestion will appear here.
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const SAMPLES = {
+        "Web Form": {
+          channel: "Web Form",
+          customer_name: "Alice Johnson",
+          account_id: "AJ890",
+          complaint_body:
+            "My package was marked delivered three days ago, but I never received it. The order number is 44556. This is unacceptable! I need tracking confirmation or a replacement immediately. This is a delivery issue.",
+        },
+        Email: {
+          channel: "Email",
+          sender: "bob.smith@example.com",
+          subject: "URGENT: Double Billing Issue on Account #BS123",
+          body: "Dear Support, I was charged $150 twice for my monthly subscription. This needs to be corrected and refunded before the end of the day. This is a huge error on your part and causes an overdraft.",
+        },
+        Chat: {
+          channel: "Chat",
+          chat_id: "CHAT-9981",
+          transcript: [
+            {
+              sender: "Customer",
+              text: "my laptop is totally frozen. I cant launch any apps. HELP",
+            },
+            {
+              sender: "Agent",
+              text: "I understand your frustration. Have you tried a hard reboot?",
+            },
+            {
+              sender: "Customer",
+              text: "Yes, five times! It's a massive product defect, I bought it last week. I need a replacement or a technician assigned ASAP. This is high priority.",
+            },
+          ],
+        },
+      };
+
+      function toggleInput(mode) {
+        document.getElementById("paste_area").style.display =
+          mode === "paste" ? "block" : "none";
+        document.getElementById("upload_area").style.display =
+          mode === "upload" ? "block" : "none";
+        document.getElementById("json_data").value = ""; // Clear textarea when switching to upload
+      }
+
+      function loadSample() {
+        const channel = document.getElementById("channel_select").value;
+        if (document.getElementById("modePaste").checked) {
+          const sample = SAMPLES[channel];
+          document.getElementById("json_data").value = JSON.stringify(
+            sample,
+            null,
+            4
+          );
+        }
+      }
+
+      function getSeverityClass(severity) {
+        if (severity === "Urgent") return "severity-urgent";
+        if (severity === "High") return "severity-high";
+        return "";
+      }
+
+      async function fetchGmail() {
+        const resultsDiv = document.getElementById("results");
+        resultsDiv.innerHTML = `<p>Fetching unread emails from Gmail... Please wait.</p>`;
+        try {
+          const resp = await fetch('/api/ingest_gmail', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ limit: 10 })
+          });
+          const data = await resp.json();
+          if (!resp.ok || data.error) {
+            const msg = data.error || 'Failed to fetch Gmail.';
+            resultsDiv.innerHTML = `<div class="error">❌ ${msg}</div>`;
+            return;
+          }
+          if (!data.results || !data.results.length) {
+            resultsDiv.innerHTML = `<div>No unread emails processed.</div>`;
+            return;
+          }
+          let html = `<h3>Processed ${data.count} email(s)</h3>`;
+          data.results.forEach((r, idx) => {
+            if (r.error) {
+              html += `<div class="error">Email ${idx + 1}: ${r.subject || ''} — ${r.error}</div>`;
+              return;
+            }
+            const t = r.triage || {};
+            html += `
+              <div style="background:#fff; border:1px solid #e9ecef; border-radius:8px; padding:12px; margin-bottom:10px;">
+                <div class="result-item"><span class="label">Subject:</span> <span>${r.subject || ''}</span></div>
+                <div class="result-item"><span class="label">From:</span> <span>${r.sender || ''}</span></div>
+                <div class="result-item"><span class="label">DB ID:</span> <span>${r.database_id || ''}</span></div>
+                <div class="result-item"><span class="label">Summary:</span> <span>${t.summary || ''}</span></div>
+                <div class="result-item"><span class="label">Category:</span> <span>${t.category || ''}</span></div>
+                <div class="result-item"><span class="label">Priority:</span> <span class="${getSeverityClass(t.severity)}">${t.severity || ''}</span></div>
+                <div class="result-item"><span class="label">Route To:</span> <span>${t.routing_team || ''}</span></div>
+                <div class="result-item"><span class="label">Sentiment:</span> <span>${t.sentiment || ''}</span></div>
+                <div class="result-item"><span class="label">Keywords:</span> <span>${Array.isArray(t.keywords) ? t.keywords.join(', ') : (t.keywords || '')}</span></div>
+              </div>`;
+          });
+          html += `<hr><h4>Raw:</h4><pre>${JSON.stringify(data, null, 2)}</pre>`;
+          resultsDiv.innerHTML = html;
+        } catch (e) {
+          resultsDiv.innerHTML = `<div class="error">Network error while calling /api/ingest_gmail</div>`;
+        }
+      }
+
+      // No OAuth authorization needed for IMAP option
+
+      document
+        .getElementById("ingestionForm")
+        .addEventListener("submit", async function (event) {
+          event.preventDefault(); // Stop default form submission
+
+          const resultsDiv = document.getElementById("results");
+          const mode = document.querySelector(
+            'input[name="input_mode"]:checked'
+          ).value;
+          const formData = new FormData(this);
+
+          // Append channel selection (needed for both modes)
+          formData.append(
+            "channel_select",
+            document.getElementById("channel_select").value
+          );
+
+          // Handle validation based on mode
+          if (mode === "paste") {
+            const jsonText = document.getElementById("json_data").value.trim();
+            if (!jsonText) {
+              resultsDiv.innerHTML = `<div class="error">JSON text area cannot be empty.</div>`;
+              return;
+            }
+            // We use 'json_data' name for Flask to pick it up from request.form
+            formData.set("json_data", jsonText);
+            formData.delete("file"); // Ensure file field is empty
+          } else if (mode === "upload") {
+            const fileInput = document.getElementById("json_file");
+            if (!fileInput.files.length) {
+              resultsDiv.innerHTML = `<div class="error">Please select a JSON file to upload.</div>`;
+              return;
+            }
+            // FormData automatically handles the file upload via 'file' name
+            formData.delete("json_data"); // Ensure text field is ignored
+          }
+
+          resultsDiv.innerHTML = `<p>Processing payload... Please wait.</p>`;
+
+          try {
+            // Send the form data to the Flask ingestion endpoint
+            const response = await fetch("/api/ingest", {
+              method: "POST",
+              body: formData, // FormData handles the multipart/form-data encoding
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || data.error) {
+              const errorMessage =
+                data.error || "Unknown error occurred on the server.";
+              resultsDiv.innerHTML = `<div class="error">❌ Triage Failed: ${errorMessage}</div>`;
+              return;
+            }
+
+            // --- Display the structured results (Same as before) ---
+            let html = "<h3>AI Triage Complete and Saved to DB</h3>";
+
+            html += `<div class="result-item"><span class="label">Channel:</span> <span>${data.ingestion_channel}</span></div>`;
+
+            const fields = [
+              { key: "summary", label: "Summary" },
+              { key: "category", label: "Category" },
+              { key: "severity", label: "Priority" },
+              { key: "routing_team", label: "Route To" },
+              { key: "sentiment", label: "Sentiment" },
+              { key: "keywords", label: "Keywords" },
+            ];
+
+            fields.forEach((field) => {
+              const value = Array.isArray(data[field.key])
+                ? data[field.key].join(", ")
+                : data[field.key];
+              if (value) {
+                const severityClass =
+                  field.key === "severity" ? getSeverityClass(value) : "";
+                html += `<div class="result-item"><span class="label">${field.label}:</span> <span class="${severityClass}">${value}</span></div>`;
+              }
+            });
+
+            if (data.action_note) {
+              html += `<div class="alert-box">
+                        <span style="font-weight: 700;">🚨 ALERT:</span> ${data.action_note}
+                    </div>`;
+            }
+
+            html += `<div class="result-item" style="margin-top: 15px;"><span class="label">DB ID:</span> ${data.database_id}</div>`;
+
+            html += "<hr><h4>Raw Output from AI (JSON):</h4>";
+            html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+
+            resultsDiv.innerHTML = html;
+          } catch (error) {
+            console.error("Fetch error:", error);
+            resultsDiv.innerHTML = `<div class="error">Network Error: Could not reach the server or unexpected failure.</div>`;
+          }
+        });
+
+      // Load default sample on page load
+      window.onload = loadSample;
+    </script>
+  </body>
+</html>
